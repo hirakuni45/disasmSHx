@@ -5,7 +5,10 @@
 			2026/12/15: 基本的機能を実装 @n
 			2026/12/16: disp+PC の不具合を修正、機能の見直し @n
 			2026/12/17: エリア機能の実装 @n
-			2026/12/18: 細かい部分を色々修正
+			2026/12/18: 細かい部分を色々修正 @n
+			2026/12/19: disp付きPC相対アドレスの計算を修正 @n
+			2026/12/19: レジスタ表記を１０進に変更 @n
+			2026/12/19: エリア属性にラベル埋め込みを追加
 	@author 平松邦仁 (hira@rvf-rc45.net)
 	@copyright	Copyright (C) 2026 Kunihito Hiramatsu @n
 				Released under the MIT license @n
@@ -39,15 +42,15 @@ namespace {
 		std::cout << std::format("{} [options] [input-file]", tmp) << std::endl;
 		std::cout << std::endl;
 		std::cout << std::format("[options]:") << std::endl;
-		std::cout << std::format("    -1                        SH-1 (defalut)") << std::endl;
-		std::cout << std::format("    -2                        SH-2") << std::endl;
-		std::cout << std::format("    -dsp                      SH-DSP") << std::endl;
-		std::cout << std::format("    -t4                       TAB space 4 (default)") << std::endl;
-		std::cout << std::format("    -t8                       TAB space 8") << std::endl;
-		std::cout << std::format("    -ts                       Convert TAB codes to space codes") << std::endl;
-		std::cout << std::format("    -org address              Start address") << std::endl;
-		std::cout << std::format("    -area (BWLAS):org[,end]   Area zone (Byte/Word/Long/Ascii/Skip)") << std::endl;
-		std::cout << std::format("    --verbose                 Verbose output") << std::endl;
+		std::cout << std::format("    -1                         SH-1 (defalut)") << std::endl;
+		std::cout << std::format("    -2                         SH-2") << std::endl;
+		std::cout << std::format("    -dsp                       SH-DSP") << std::endl;
+		std::cout << std::format("    -t4                        TAB space 4 (default)") << std::endl;
+		std::cout << std::format("    -t8                        TAB space 8") << std::endl;
+		std::cout << std::format("    -ts                        Convert TAB codes to space codes") << std::endl;
+		std::cout << std::format("    -org address               Start address") << std::endl;
+		std::cout << std::format("    -area (BWLASl):org[,end]   Area zone (Byte/Word/Long/Ascii/Skip/label)") << std::endl;
+		std::cout << std::format("    --verbose                  Verbose output") << std::endl;
 		std::cout << std::endl;
 	}
 
@@ -60,6 +63,7 @@ namespace {
 		else if(str[0] == 'L') { area.type = SH::disasm::AREA_TYPE::LONG; size = 4; }
 		else if(str[0] == 'A') area.type = SH::disasm::AREA_TYPE::ASCII;
 		else if(str[0] == 'S') { area.type = SH::disasm::AREA_TYPE::SKIP; size = 2; }
+		else if(str[0] == 'l') { area.type = SH::disasm::AREA_TYPE::label; size = 4; }
 		else return false;
 
 		if(str[1] != ':') return false;
@@ -83,6 +87,7 @@ namespace {
 			if((org & 1) != 0) moderr = true;
 			break;
 		case SH::disasm::AREA_TYPE::LONG:
+		case SH::disasm::AREA_TYPE::label:
 			if((org & 3) != 0) moderr = true;
 			break;
 		default:
@@ -175,7 +180,7 @@ int main(int argc, char** argv)
 
 		std::cout << std::format("ORG address: 0x{:08X}", org_value) << std::endl;
 		for(const auto t : out_rule_.areas) {
-			static constexpr const char* types[] = { "Byte: ", "Word: ", "Long: ", "Ascii:", "Skip:" };
+			static constexpr const char* types[] = { "Byte: ", "Word: ", "Long: ", "Ascii:", "Skip:", "label:" };
 			std::cout << std::format("AREA: {} 0x{:08X} - 0x{:08X}", types[static_cast<int>(t.type)], t.org, t.end) << std::endl; 
 		}
 		std::cout << std::format("TAB num: {}", out_rule_.tab_num) << std::endl;

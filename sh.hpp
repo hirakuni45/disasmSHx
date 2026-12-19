@@ -96,6 +96,7 @@ nullptr
 			LONG,	/// long(4 bytes) area
 			ASCII,	/// ascii area
 			SKIP,	/// skip area
+			label,	/// label area
 		};
 
 
@@ -1279,7 +1280,7 @@ nullptr
 			return out;
 		}
 
-		int disp_data_const_(AREA_TYPE at, uint32_t pc, const uint8_t* ptr, int max, std::string& out) const noexcept
+		int disp_data_const_(AREA_TYPE at, uint32_t pc, const uint8_t* ptr, int max, std::string& out) noexcept
 		{
 			std::string adr;
 			uint32_t data;
@@ -1292,9 +1293,15 @@ nullptr
 				len = 2;
 				break;
 			case AREA_TYPE::LONG:
+			case AREA_TYPE::label:
 				data = (ptr[0] << 24) | (ptr[1] << 16) | (ptr[2] << 8) | ptr[3];
 				out = "DC.L";
-				adr = std::format("0x{:08X}", data);
+				if(at == AREA_TYPE::LONG || data < prog_ofs_ || data >= (prog_ofs_ + prog_max_)) {
+					adr = std::format("0x{:08X}", data);
+				} else {
+					adr = std::format("L{:06X}", data);
+					adrs_set_.insert(data);
+				}
 				len = 4;
 				break;
 			case AREA_TYPE::ASCII:
@@ -1464,21 +1471,32 @@ nullptr
 				bool area = false;
 				for(const auto& t : out_rule_.areas) {
 					if(t.org <= pc && pc <= t.end) {
-						if(t.type == AREA_TYPE::BYTE) {
+						switch(t.type) {
+						case AREA_TYPE::BYTE:
 							pc += 1;
 							ptr += 1;
-						} else if(t.type == AREA_TYPE::WORD) {
+							break;
+						case AREA_TYPE::WORD:
 							pc += 2;
 							ptr += 2;
-						} else if(t.type == AREA_TYPE::LONG) {
+							break;
+						case AREA_TYPE::LONG:
+						case AREA_TYPE::label:
 							pc += 4;
 							ptr += 4;
-						} else if(t.type == AREA_TYPE::ASCII) {
+							break;
+						case AREA_TYPE::ASCII:
 							pc += 1;
 							ptr += 1;
-						} else if(t.type == AREA_TYPE::SKIP) {
+							break;
+						case AREA_TYPE::SKIP:
 							pc += 1;
 							ptr += 1;
+							break;
+						default:
+							pc += 2;
+							ptr += 2;
+							break;
 						}
 						area = true;
 						break;
