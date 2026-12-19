@@ -50,6 +50,7 @@ namespace {
 		std::cout << std::format("    -ts                        Convert TAB codes to space codes") << std::endl;
 		std::cout << std::format("    -org address               Start address") << std::endl;
 		std::cout << std::format("    -area (BWLASl):org[,end]   Area zone (Byte/Word/Long/Ascii/Skip/label)") << std::endl;
+		std::cout << std::format("    -af filename               Load area file") << std::endl;
 		std::cout << std::format("    --verbose                  Verbose output") << std::endl;
 		std::cout << std::endl;
 	}
@@ -70,12 +71,22 @@ namespace {
 
 		uint32_t org = 0;
 		uint32_t end = 0;
-		auto n = (utils::input("%x,%x", &str[2]) % org % end).num();
-		if(n == 0) return false;
-		else if(n == 1) {
-			end = org | (size - 1);
+		if(strchr(&str[2], ',') != nullptr) {
+			auto n = (utils::input("%x,%x", &str[2]) % org % end).num();
+			if(n == 2) {
+				end |= (size - 1);
+			} else {
+				std::cerr << std::format("AREA(,) zone convert error: {}", str) << std::endl;
+				return false;
+			}
 		} else {
-			end |= (size - 1);
+			auto n = (utils::input("%x", &str[2]) % org).num();
+			if(n == 1) {
+				end = org + (size - 1);
+			} else {
+				std::cerr << std::format("AREA() zone convert error: {}", str) << std::endl;
+				return false;
+			}
 		}
 		if(org > end) {
 			std::cerr << std::format("Illegal area address: org:{:08X} > end:{:08X}", org, end) << std::endl;
@@ -102,6 +113,29 @@ namespace {
 		out_rule_.areas.push_back(area);
 		return true;
 	}
+
+	bool load_area_file_(const char* area_file) noexcept
+	{
+		utils::file_io in;
+		if(!in.open(area_file, "rb")) {
+			std::cerr << std::format("Can't open area file: '{}'", area_file) << std::endl;
+			return false;
+		}
+
+		bool ret = true;
+		while(!in.eof()) {
+			auto l = in.get_line();
+			auto ll = utils::strip_char(l, " \t");
+			if(!add_area_(ll.c_str())) {
+				ret = false;
+				break;
+			}
+		}
+
+		in.close();
+
+		return ret;
+	}
 }
 
 int main(int argc, char** argv)
@@ -114,6 +148,8 @@ int main(int argc, char** argv)
 	bool org = false;
 	bool area = false;
 	SH::disasm::AREA area_pads;
+	const char* area_file = nullptr;
+	bool af = false;
 	for(int i = 1; i < argc; ++i) {
 		const char* p = argv[i];
 		if(*p == '-') {
@@ -126,6 +162,7 @@ int main(int argc, char** argv)
 			else if(opt == "-ts") out_rule_.tab_space = true;
 			else if(opt == "-org") org = true;
 			else if(opt == "-area") area = true;
+			else if(opt == "-af") af = true;
 			else if(opt == "--verbose") verbose = true;
 			else {
 				err = true;
@@ -136,10 +173,12 @@ int main(int argc, char** argv)
 				org = false;
 			} else if(area) {
 				if(!add_area_(argv[i])) {
-					std::cerr << std::format("AREA zone convert error: ", argv[i]) << std::endl;
 					err = true;
 				}
 				area = false;
+			} else if(af) {
+				area_file = argv[i];
+				af = false;
 			} else {
 				filename = argv[i];
 			}
@@ -159,6 +198,11 @@ int main(int argc, char** argv)
 		}
 	}
 
+	// Load Area file
+	if(area_file != nullptr) {
+		load_area_file_(area_file);
+	}
+
 	if(verbose) {
 		switch(cpu_type) {
 		case SH::disasm::CPU_TYPE::SH_2:
@@ -176,6 +220,12 @@ int main(int argc, char** argv)
 			std::cout << std::format("Input file name: '{}'", filename) << std::endl;
 		} else {
 			std::cout << std::format("Input file name: NULL") << std::endl;
+		}
+
+		if(area_file != nullptr) {
+			std::cout << std::format("Area file name: '{}'", area_file) << std::endl;
+		} else {
+			std::cout << std::format("Area file name: NULL") << std::endl;
 		}
 
 		std::cout << std::format("ORG address: 0x{:08X}", org_value) << std::endl;

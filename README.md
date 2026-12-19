@@ -82,15 +82,16 @@ usage:
 shxdis [options] [input-file]
 
 [options]:
-    -1                        SH-1 (defalut)
-    -2                        SH-2
-    -dsp                      SH-DSP
-    -t4                       TAB space 4 (default)
-    -t8                       TAB space 8
-    -ts                       Convert TAB codes to space codes
-    -org address              Start address
-    -area (BWLAS):org[,end]   Area zone (Byte/Word/Long/Ascii/Skip)
-    --verbose                 Verbose output
+    -1                         SH-1 (defalut)
+    -2                         SH-2
+    -dsp                       SH-DSP
+    -t4                        TAB space 4 (default)
+    -t8                        TAB space 8
+    -ts                        Convert TAB codes to space codes
+    -org address               Start address
+    -area (BWLASl):org[,end]   Area zone (Byte/Word/Long/Ascii/Skip/label)
+    -af filename               Load area file
+    --verbose                  Verbose output
 ```
 
 - コマンド単体で実行すると、簡単な HELP を表示します
@@ -157,10 +158,13 @@ L200070:
 ### エリア情報の指定
 
 - データ領域として使われていると思われる領域を指定して、明示的にデータ領域として出力させます
-- データ領域は、B:バイト（１バイト）、W:ワード（２バイト）、L:ロング（４バイト）、A:アスキー（複数バイト）、S:スキップ（複数バイト）
+- データ領域は、B:バイト（１バイト）、W:ワード（２バイト）、L:ロング（４バイト）、A:アスキー（複数バイト）、S:スキップ（複数バイト）、ｌ：ラベル
 - 領域は複数指定出来ます
 - ASCII では、１行に最大１６文字まで表示します
 - 領域の最後が奇数アドレスになった場合、ワード単位にアライメントされます
+- スキップ領域は、データ領域を除外します
+- ラベル指定の場合、ラベルがバイナリー領域外の場合は、ロングデータとします
+- -af オプションを使う事で、ファイル名を指定して、領域指定を別ファイルとして扱えます
 
 ---
 
