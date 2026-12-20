@@ -8,7 +8,8 @@
 			2026/12/18: 細かい部分を色々修正 @n
 			2026/12/19: disp付きPC相対アドレスの計算を修正 @n
 			2026/12/19: レジスタ表記を１０進に変更 @n
-			2026/12/19: エリア属性にラベル埋め込みを追加
+			2026/12/19: エリア属性にラベル埋め込みを追加 @n
+			2026/12/21: cleanup
 	@author 平松邦仁 (hira@rvf-rc45.net)
 	@copyright	Copyright (C) 2026 Kunihito Hiramatsu @n
 				Released under the MIT license @n
@@ -18,12 +19,13 @@
 #include "sh.hpp"
 #include "file_io.hpp"
 #include "input.hpp"
+#include "string_utils.hpp"
 
 namespace {
 
 	static constexpr int version_y_ = 2026;
 	static constexpr int version_m_ = 12;
-	static constexpr int version_d_ = 19;
+	static constexpr int version_d_ = 21;
 
 	SH::disasm disasm_;
 	SH::disasm::OUT_RULE out_rule_;
@@ -33,13 +35,7 @@ namespace {
 		std::cout << std::format("SH-1/2/DSP DisAssembler Version {}.{:02}{:02}", (version_y_ % 100), version_m_, version_d_) << std::endl;
 		std::cout << std::format("Copyright (C) 2026 Hiramatsu Kunihito (hira@rvf-rc45.net)") << std::endl;
 		std::cout << std::format("usage:") << std::endl;
-		auto p = strrchr(cmd, '\\');
-		if(p == nullptr) p = cmd; else ++p;
-		char tmp[16];
-		strncpy(tmp, p, sizeof(tmp));
-		auto q = strrchr(tmp, '.');
-		if(q != nullptr) { *q = 0; }
-		std::cout << std::format("{} [options] [input-file]", tmp) << std::endl;
+		std::cout << std::format("{} [options] [input-file]", utils::get_file_base(cmd)) << std::endl;
 		std::cout << std::endl;
 		std::cout << std::format("[options]:") << std::endl;
 		std::cout << std::format("    -1                         SH-1 (defalut)") << std::endl;
